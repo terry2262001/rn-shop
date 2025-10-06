@@ -4,9 +4,12 @@ import { Link } from 'expo-router';
 import { FontAwesome } from '@expo/vector-icons';
 import { CATEGORIES } from '../../assets/categories';
 import { useCartStore } from '../app/store/cart-store';
-
+import { supabase } from '../lib/supabase';
 export const ListHeader = () => {
   const { getTotalItems} = useCartStore();
+  const handleSignOut = async() => {
+    await supabase.auth.signOut();
+  }
   return (
     <View style={[styles.headerContainer]}>
         <View style={styles.headerTop}>
@@ -31,7 +34,8 @@ export const ListHeader = () => {
                 )}
               </Pressable>
             </Link>
-            <TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleSignOut}>
               <FontAwesome 
                 name='sign-out'
                 size={25}
