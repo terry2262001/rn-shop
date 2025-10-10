@@ -1,18 +1,20 @@
-import { StyleSheet, Text, View, Image, FlatList} from 'react-native'
+import { StyleSheet, Text, View, Image, FlatList, ActivityIndicator} from 'react-native'
 import React from 'react'
 import { Redirect, useLocalSearchParams } from 'expo-router'
 import { CATEGORIES } from '../../../assets/categories';
 import { PRODUCTS } from '../../../assets/products';
 import { Stack } from 'expo-router';
-import Product from '../product';
 import ProductListItem from '../../components/product-list-item';
+import { getCategoriesAndProducts } from '../api/api';
 
 
 const Categories = () => {
-  const { slug } = useLocalSearchParams();
-  const category = CATEGORIES.find(category => category.slug === slug);
-  const products = PRODUCTS.filter(product => product.category.slug === slug);
-  if (!category)  return <Redirect href="/404" />
+  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const {data, error, isLoading} = getCategoriesAndProducts(slug);
+  if (isLoading) return <ActivityIndicator />;
+  if (error || !data) return <Text>Error: {error?.message}</Text>;
+  if (!data)  return <Redirect href="/404" />
+  const { category, products } = data;
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: category.name }} />

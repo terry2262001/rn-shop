@@ -1,20 +1,23 @@
 import { StyleSheet, Text, View, Image, FlatList, TouchableOpacity} from 'react-native'
 import { Redirect, useLocalSearchParams } from 'expo-router/build/exports';
 import { useToast } from 'react-native-toast-notifications';
-import { PRODUCTS } from '../../../assets/products';
 import { useCartStore } from '../store/cart-store';
 import { useState } from 'react';
 import { Stack } from 'expo-router';
+import { getProductBySlug } from '../api/api';
+import { ActivityIndicator } from 'react-native';
 
 const ProductDetails = () => {
   const {slug} = useLocalSearchParams<{slug: string}>();
   const toast = useToast();
-  const product = PRODUCTS.find(product => product.slug === slug);
-  if (!product) return <Redirect href="/404" />;
+  const {data: product, error, isLoading} = getProductBySlug(slug);
   const {items, addItem, incrementItem, decrementItem} = useCartStore();
-  const cartItem = items.find(item => item.id === product.id);
+  const cartItem = items.find(item => item.id === product?.id);
   const initialQuantity = cartItem ? cartItem.quantity : 1;
   const [quantity, setQuantity] = useState(initialQuantity);
+  if (isLoading) return <ActivityIndicator/>;
+  if (error) return <Text style={styles.errorMessage}>Error: {error.message}</Text>;
+  if (!product) return <Redirect href="/404" />;
   const increaseQuantity=() => {
     if (quantity < product.maxQuantity) {
       setQuantity(quantity + 1);
@@ -38,9 +41,10 @@ const ProductDetails = () => {
     addItem({
       id: product.id,
       title: product.title,
-      image: product.heroImage,
+      heroImage: product.heroImage,
       price: product.price,
       quantity: quantity,
+      maxQuantity: product.maxQuantity
     });
     toast.show('Item added to cart', {
       type: 'success',
@@ -52,7 +56,7 @@ const ProductDetails = () => {
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: product.title }} />
-      <Image source={product.heroImage} style={styles.heroImage} />
+      <Image source={{uri: product.heroImage}} style={styles.heroImage} />
       <View style={{ padding: 16, flex: 1 }}>
         <Text style={styles.title}>Title: {product.title}</Text>
         <Text style={styles.slug}>Slug: {product.slug}</Text>
@@ -66,7 +70,7 @@ const ProductDetails = () => {
           data={product.imagesUrl}
           keyExtractor={(item, index) => index.toString()}
           renderItem={({ item }) => (
-            <Image source={item} style={styles.image} />
+            <Image source={{uri: item}} style={styles.image} />
           )}
           horizontal
           showsHorizontalScrollIndicator={false}

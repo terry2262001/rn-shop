@@ -16,3 +16,45 @@ export const getProductsAndCategories =  () => {
         }
     });
 };
+
+export const getProductBySlug = (slug: string) => {
+  return useQuery({
+    queryKey: ["product", slug],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("product")
+        .select("*")
+        .eq("slug", slug)
+        .single();
+      if (error || !data) {
+        throw new Error("Error fetching product");
+      }
+      return data;
+    },
+  });
+};
+
+
+export const getCategoriesAndProducts = (categorySlug: string) => {
+  return useQuery({
+    queryKey: ["products", categorySlug],
+    queryFn: async () => {
+      const { data: category, error: categoryError } = await supabase
+        .from("category")
+        .select("*")
+        .eq("slug", categorySlug)
+        .single();
+      if (categoryError || !category) {
+        throw new Error("Category not found");
+      }
+      const { data: products, error: productsError } = await supabase
+        .from("product")
+        .select("*")
+        .eq("category", category.id);
+      if (productsError) {
+        throw new Error("Error fetching products");
+      }
+      return { category, products };
+    },
+  });
+};
