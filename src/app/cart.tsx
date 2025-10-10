@@ -1,6 +1,7 @@
 import { Alert, FlatList, Platform, StyleSheet, Text, TouchableOpacity, View, Image } from "react-native";
 import { useCartStore } from "./store/cart-store";
 import { StatusBar } from 'expo-status-bar';
+import { createOrder, createOrderItem } from "./api/api";
 
 type CartItemType = {
     id: number;
@@ -22,7 +23,6 @@ const CartItem = ({
   onIncrement,
   onDecrement,
 }: CartItemProps) => {
-  console.log('CartItem rendered', item);
   return (
     <View style={styles.cartItem}>
       <Image source={{uri: item.heroImage}} style={styles.itemImage} />
@@ -57,12 +57,41 @@ const CartItem = ({
 };
 
 export default function Cart() {
-  const { items, removeItem, incrementItem, decrementItem, getTotalPrice } =
+  const { items, removeItem, incrementItem, decrementItem, getTotalPrice, resetCart} =
     useCartStore();
+    
+    const {mutateAsync: createSupabaseOrder} = createOrder();
+    const {mutateAsync: createSupabaseOrderItem} = createOrderItem();
 
-    const handleCheckout = () => {
-        Alert.alert('Proceeding to checkout', `Total amount: $${ getTotalPrice()}`);
-    };
+  const handleCheckout = async () => {
+    const totalPrice = parseFloat(getTotalPrice());
+
+    try {
+      await createSupabaseOrder(
+        { totalPrice },
+        {
+          onSuccess: data => {
+            createSupabaseOrderItem(
+              items.map(item => ({
+                orderId: data.id,
+                productId: item.id,
+                quantity: item.quantity,
+              })),
+              {
+                onSuccess: () => {
+                  alert('Order created successfully');
+                  resetCart();
+                },
+              }
+            );
+          },
+        }
+      );
+    } catch (error) {
+      console.error(error);
+      alert('An error occurred while creating the order');
+    }
+  };
   return (
     <View style={styles.container}>
       <StatusBar style={Platform.OS === "ios" ? "light" : "dark"} />
