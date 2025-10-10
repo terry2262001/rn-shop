@@ -5,7 +5,8 @@ import { FontAwesome } from '@expo/vector-icons';
 import { CATEGORIES } from '../../assets/categories';
 import { useCartStore } from '../app/store/cart-store';
 import { supabase } from '../lib/supabase';
-export const ListHeader = () => {
+import { Tables } from '../types/database.type';
+export const ListHeader = ({ categories }: { categories: Tables<'category'>[] }) => {
   const { getTotalItems} = useCartStore();
   const handleSignOut = async() => {
     await supabase.auth.signOut();
@@ -51,7 +52,7 @@ export const ListHeader = () => {
         <View style={styles.categoriesContainer}>
           <Text style={styles.sectionTitle}>Categories</Text>
           <FlatList
-            data={CATEGORIES}
+            data={categories}
             renderItem={({item}) => (
               <Link href={`/categories/${item.slug}`} asChild>
                 <Pressable style={styles.category}>

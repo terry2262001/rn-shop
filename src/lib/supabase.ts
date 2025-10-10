@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from 'expo-secure-store';
 import * as aesjs from 'aes-js';
 import 'react-native-get-random-values';
+import { Database } from "../types/database.type";
 
 // As Expo's SecureStore does not support values larger than 2048
 // bytes, an AES-256 key is generated and stored in SecureStore, while
@@ -53,7 +54,7 @@ class LargeSecureStore {
 const supabaseUrl = 'https://nmvpuljfxxeskkqfbhjl.supabase.co';
 const supabasePublishableKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tdnB1bGpmeHhlc2trcWZiaGpsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk2NTAwNjgsImV4cCI6MjA3NTIyNjA2OH0.VhCmCGqipwGbAoFZ95KBMWztNp2YcA3QoR0AU9GTQW0';
 
-export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
+export const supabase = createClient<Database>(supabaseUrl, supabasePublishableKey, {
   auth: {
     storage: new LargeSecureStore(),
     autoRefreshToken: true,
