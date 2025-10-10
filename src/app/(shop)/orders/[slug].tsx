@@ -1,28 +1,54 @@
-import { StyleSheet, Text, View, FlatList, Image } from 'react-native'
-import { Redirect, useLocalSearchParams, Stack } from 'expo-router';
+import { StyleSheet, Text, View, FlatList, Image, ActivityIndicator, TouchableOpacity } from 'react-native'
+import { Redirect, useLocalSearchParams, Stack, router } from 'expo-router';
 import { ORDERS } from '../../../../assets/orders';
+import { getMyOrder } from '../../api/api';
+import { format } from 'date-fns';
+import { Ionicons } from '@expo/vector-icons';
 
 const OrderDetails = () => {
-    const {slug} = useLocalSearchParams();
-    const order =ORDERS.find(order => order.slug === slug);
-    if (!order) return <Redirect href="/404" />;
+    const {slug} = useLocalSearchParams<{slug: string}>();
+    const {data: order, error, isLoading} = getMyOrder(slug);
+    if (isLoading) return <ActivityIndicator />;
+    if (error || !order) return <Text>Error: {error?.message}</Text>;
+
+    const orderItems = order.order_items.map((orderItem) => {
+        return {
+            id: orderItem.id,
+            title: orderItem.products.title,
+            price: orderItem.products.price,
+            heroImage: orderItem.products.heroImage,
+        }
+    });
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: `Order ${order.item}` }} />
-      <Text style={styles.item}>{order.item}</Text>
-      <Text style={styles.details}>{order.details}</Text>
+      <Stack.Screen
+        options={{
+          headerShown: true,
+          title: `Order ${order.slug}`,
+          headerLeft: () => (
+            <TouchableOpacity onPress={() => router.back()}>
+              <Ionicons name="chevron-back" size={24} color="black" />
+            </TouchableOpacity>
+          ),
+        }}
+      />
+
+      <Text style={styles.item}>{order.slug}</Text>
+      <Text style={styles.details}>{order.description}</Text>
       <View style={[styles.statusBadge, styles[`statusBadge_${order.status}`]]}>
         <Text style={styles.statusText}>{order.status}</Text>
       </View>
-      <Text style={styles.date}>Date: {order.date}</Text>
+      <Text style={styles.date}>
+        {format(new Date(order.created_at), "MMMM dd, yyyy")}
+      </Text>
       <Text style={styles.itemsTitle}>Items Ordered:</Text>
       <FlatList
-        data={order.items}
+        data={orderItems}
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
           <View style={styles.orderItem}>
-            <Image source={item.heroImage} style={styles.heroImage} />
+            <Image source={{ uri: item.heroImage }} style={styles.heroImage} />
             <View style={styles.itemInfo}>
               <Text style={styles.itemName}>{item.title}</Text>
               <Text style={styles.itemPrice}>Price: ${item.price}</Text>
@@ -36,7 +62,7 @@ const OrderDetails = () => {
 
 export default OrderDetails
 
-const styles = StyleSheet.create({
+const styles: { [key: string]: any } = StyleSheet.create({
     container: {
         flex: 1,
         padding: 16,

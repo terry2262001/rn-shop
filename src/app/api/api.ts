@@ -135,7 +135,6 @@ export const createOrderItem = () => {
           }))
         )
         .select("*")
-        .single();
 
       const productQuantities = insertData.reduce(
         (acc, { productId, quantity }) => {
@@ -162,6 +161,30 @@ export const createOrderItem = () => {
       }
 
       return data;
+    },
+  });
+};
+
+export const getMyOrder = (slug: string) => {
+  const {
+    user: { id },
+  } = useAuth();
+
+  return useQuery({
+    queryKey: ["orders", slug],
+    queryFn: async () => {
+      const { data: order, error: orderError } = await supabase
+        .from("order")
+        .select("*, order_items:order_item(*, products:product(*))")
+        .eq("slug", slug)
+        .eq("user", id)
+        .single();
+
+      if (orderError || !order) {
+        throw new Error("Order not found" + orderError.message);
+      }
+
+      return order;
     },
   });
 };
